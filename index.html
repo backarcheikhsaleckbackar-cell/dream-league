@@ -5,14 +5,50 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>بطولة DLS</title>
 <style>
-body{margin:0;font-family:sans-serif;background:#0b1230;color:#fff;text-align:center;padding:20px}
-.card{background:#17214d;border-radius:12px;padding:16px;margin:16px auto;max-width:500px}
+body{margin:0;font-family:sans-serif;background:#0b1230;color:#fff;text-align:center;padding:12px}
+.card{background:#17214d;border-radius:12px;padding:12px;margin:16px auto;max-width:500px}
+table{width:100%;border-collapse:collapse}
+td,th{padding:8px 3px;border-bottom:1px solid #334}
 </style>
 </head>
 <body>
 <h1>🏆 بطولة Dream League</h1>
-<div class="card"><h2>الفرق المشاركة</h2><p>قريباً</p></div>
-<div class="card"><h2>المباريات</h2><p>قريباً</p></div>
-<div class="card"><h2>الترتيب</h2><p>قريباً</p></div>
+<div class="card"><h2>المشاركون</h2><p>Mouhamed • Sidi • Alien • Khatouri</p></div>
+<div class="card"><h2>المباريات</h2><table id="m"></table></div>
+<div class="card"><h2>الترتيب</h2><table id="t"></table></div>
+<script>
+// اكتب النتيجة مكان null
+const matches = [
+  ["Mouhamed","Sidi",     null,null],
+  ["Alien","Khatouri",    null,null],
+  ["Mouhamed","Alien",    null,null],
+  ["Sidi","Khatouri",     null,null],
+  ["Mouhamed","Khatouri", null,null],
+  ["Sidi","Alien",        null,null]
+];
+
+const s = {};
+["Mouhamed","Sidi","Alien","Khatouri"].forEach(n => s[n] = {n, p:0, gd:0, gf:0, pts:0});
+
+function add(name, f, a) {
+  const x = s[name];
+  x.p++;
+  x.gf += f;
+  x.gd += f - a;
+  x.pts += f > a ? 3 : f === a ? 1 : 0;
+}
+
+matches.forEach(([h, g, a, b]) => {
+  const played = a !== null && b !== null;
+  if (played) { add(h, a, b); add(g, b, a); }
+  const score = played ? `<b dir="ltr">${b} - ${a}</b>` : "×";
+  document.getElementById("m").innerHTML += `<tr><td>${h}</td><td>${score}</td><td>${g}</td></tr>`;
+});
+
+const rows = Object.values(s).sort((x, y) => y.pts - x.pts || y.gd - x.gd || y.gf - x.gf);
+document.getElementById("t").innerHTML =
+  "<tr><th>#</th><th>اللاعب</th><th>لعب</th><th>فارق</th><th>نقاط</th></tr>" +
+  rows.map((r, i) => `<tr><td>${i+1}</td><td>${r.n}</td><td>${r.p}</td><td dir="ltr">${r.gd}</td><td><b>${r.pts}</b></td></tr>`).join("");
+</script>
 </body>
 </html>
