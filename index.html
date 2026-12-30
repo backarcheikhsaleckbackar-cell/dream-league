@@ -1,174 +1,74 @@
-<!DOCTYPE html><!DOCTYPE html><!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>بطولة DLS</title>
+<title>بطولة Dream League</title>
 <style>
-body{margin:0;font-family:sans-serif;background:#0b1230;color:#fff;text-align:center;padding:12px}
-.card{background:#17214d;border-radius:12px;padding:12px;margin:16px auto;max-width:500px}
-table{width:100%;border-collapse:collapse}
-td,th{padding:8px 2px;border-bottom:1px solid #334}
-img,.i{width:36px;height:36px;border-radius:50%;object-fit:cover;vertical-align:middle;margin:0 4px}
-.i{display:inline-block;line-height:36px;background:#e0a100;font-weight:bold}
-button{background:#24327a;color:#fff;border:2px solid transparent;border-radius:10px;padding:8px;margin:4px;font-size:15px}
-button.on{border-color:#ffc400}
+body{margin:0 auto;max-width:560px;padding:16px;font-family:system-ui,sans-serif;background:#041a35;color:#fff}
+header{background:#06213f;border-radius:16px;padding:24px 8px;text-align:center;color:#a9c4ff}
+h1{margin:0;font-size:28px}h2{color:#b9ccff;margin:32px 0 16px}
+select{width:100%;margin-top:16px;padding:16px;font:inherit;color:#fff;background:#0a2750;border:2px solid #3b6fd8;border-radius:16px}
+table{width:100%;border-collapse:collapse;text-align:center}
+th{background:linear-gradient(200deg,#3274e8,#14377a);padding:14px 4px;font-size:14px}
+th:first-child{border-radius:0 16px 16px 0}th:last-child{border-radius:16px 0 0 16px}
+td{padding:10px 4px;border-bottom:1px solid #17365f;font-size:14px}
+img{width:36px;height:36px;border-radius:50%;object-fit:cover}
+small{display:block;color:#8fa8d6}
+.match{display:flex;align-items:center;justify-content:space-around;background:#0a2750;border-radius:16px;padding:12px;margin-top:12px;text-align:center}
+.match div{width:38%}
 </style>
 </head>
 <body>
-<h1>🏆 بطولة Dream League</h1>
-<div class="card"><h2>اختر اسمك</h2><div id="p"></div></div>
-<div class="card"><h2 id="h"></h2><table id="m"></table></div>
-<div class="card"><h2>الترتيب</h2><table id="t"></table></div>
+<header><h1>🏆 بطولة<br>Dream League</h1></header>
+<select id="round"><option value="0">جولة 1</option><option value="1">جولة 2</option><option value="2">جولة 3</option></select>
+<select id="player"><option value="">كل المشاركين</option></select>
+<div id="matches"></div>
+<h2>ترتيب النقاط للفرق</h2>
+<table id="table"></table>
 <script>
-// اكتب النتيجة مكان null
-const matches = [
-  ["Mouhamed","Sidi",     null,null],
-  ["Alien","Khatouri",    null,null],
-  ["Mouhamed","Alien",    null,null],
-  ["Sidi","Khatouri",     null,null],
-  ["Mouhamed","Khatouri", null,null],
-  ["Sidi","Alien",        null,null]
+const teams = {Mouhamed:"Manchester City", Sidi:"Real Madrid", Alien:"Nuadhibou", Khatouri:"Liverpool"};
+
+// اكتب النتيجة مكان null,null — الرقم الأول لصاحب الاسم الأول
+const rounds = [
+  [["Mouhamed","Sidi",     null,null], ["Alien","Khatouri", null,null]],
+  [["Mouhamed","Alien",    null,null], ["Sidi","Khatouri",  null,null]],
+  [["Mouhamed","Khatouri", null,null], ["Sidi","Alien",     null,null]]
 ];
-const names = ["Mouhamed","Sidi","Alien","Khatouri"];
+
 const $ = id => document.getElementById(id);
-const logo = n => `<img src="${n}.png" alt="" onerror="this.outerHTML='<span class=i>${n[0]}</span>'">`;
+const logo = n => '<img src="' + n + '.png" alt="">';
+const side = n => "<div>" + logo(n) + "<br>" + teams[n] + "<small>" + n + "</small></div>";
+
+for (const n in teams) $("player").add(new Option(n, n));
 
 function draw() {
-  const me = location.hash.slice(1);
-  $("p").innerHTML = ["", ...names].map(n =>
-    `<button class="${n === me ? "on" : ""}" onclick="location.hash='${n}'">${n ? logo(n) + n : "الكل"}</button>`).join("");
-  $("h").textContent = me ? "مباريات " + me : "المباريات";
-  $("m").innerHTML = matches
-    .filter(m => !me || m[0] === me || m[1] === me)
-    .map(([h, g, a, b]) => {
-      const score = a === null ? "×" : `<b dir="ltr">${b} - ${a}</b>`;
-      return `<tr><td>${logo(h)}<br>${h}</td><td>${score}</td><td>${logo(g)}<br>${g}</td></tr>`;
-    }).join("");
+  const me = $("player").value;
+  const list = me ? rounds.flat().filter(m => m[0] === me || m[1] === me) : rounds[$("round").value];
+  $("round").hidden = !!me;
+  $("matches").innerHTML = list.map(([h, g, a, b]) =>
+    '<div class="match">' + side(h) + '<b dir="ltr">' + (a === null ? "VS" : b + " - " + a) + "</b>" + side(g) + "</div>").join("");
 }
 
 const s = {};
-names.forEach(n => s[n] = {n, p:0, gd:0, pts:0, gf:0});
-function add(n, f, a) {
-  const x = s[n];
-  x.p++; x.gf += f; x.gd += f - a;
-  x.pts += f > a ? 3 : f === a ? 1 : 0;
+for (const n in teams) s[n] = {n, pts:0, gf:0, ga:0};
+for (const [h, g, a, b] of rounds.flat()) {
+  if (a === null || b === null) continue;
+  for (const [n, f, c] of [[h, a, b], [g, b, a]]) {
+    s[n].gf += f;
+    s[n].ga += c;
+    s[n].pts += f > c ? 3 : f === c ? 1 : 0;
+  }
 }
-matches.forEach(([h, g, a, b]) => {
-  if (a !== null && b !== null) { add(h, a, b); add(g, b, a); }
-});
-$("t").innerHTML = "<tr><th>اللاعب</th><th>لعب</th><th>فارق</th><th>نقاط</th></tr>" +
-  Object.values(s).sort((x, y) => y.pts - x.pts || y.gd - x.gd || y.gf - x.gf)
-  .map(r => `<tr><td>${logo(r.n)} ${r.n}</td><td>${r.p}</td><td dir="ltr">${r.gd}</td><td><b>${r.pts}</b></td></tr>`).join("");
+$("table").innerHTML = "<tr><th>الترتيب</th><th>الشعار</th><th>الفريق</th><th>النقاط</th><th>الأهداف</th></tr>" +
+  Object.values(s)
+    .sort((x, y) => y.pts - x.pts || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf)
+    .map((r, i) => "<tr><td>" + (i + 1) + "</td><td>" + logo(r.n) + "</td><td>" + teams[r.n] + "<small>" + r.n + "</small></td><td><b>" + r.pts + "</b></td><td>" + r.gf + "</td></tr>")
+    .join("");
 
-window.onhashchange = draw;
+$("player").value = teams[location.hash.slice(1)] ? location.hash.slice(1) : "";
+$("round").onchange = $("player").onchange = draw;
 draw();
-</script>
-</body>
-</html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>بطولة DLS</title>
-<style>
-body{margin:0;font-family:sans-serif;background:#0b1230;color:#fff;text-align:center;padding:12px}
-.card{background:#17214d;border-radius:12px;padding:12px;margin:16px auto;max-width:500px}
-table{width:100%;border-collapse:collapse}
-td,th{padding:8px 3px;border-bottom:1px solid #334}
-</style>
-</head>
-<body>
-<h1>🏆 بطولة Dream League</h1>
-<div class="card"><h2>المشاركون</h2><p>Mouhamed • Sidi • Alien • Khatouri</p></div>
-<div class="card"><h2>المباريات</h2><table id="m"></table></div>
-<div class="card"><h2>الترتيب</h2><table id="t"></table></div>
-<script>
-// اكتب النتيجة مكان null
-const matches = [
-  ["Mouhamed","Sidi",     null,null],
-  ["Alien","Khatouri",    null,null],
-  ["Mouhamed","Alien",    null,null],
-  ["Sidi","Khatouri",     null,null],
-  ["Mouhamed","Khatouri", null,null],
-  ["Sidi","Alien",        null,null]
-];
-
-const s = {};
-["Mouhamed","Sidi","Alien","Khatouri"].forEach(n => s[n] = {n, p:0, gd:0, gf:0, pts:0});
-
-function add(name, f, a) {
-  const x = s[name];
-  x.p++;
-  x.gf += f;
-  x.gd += f - a;
-  x.pts += f > a ? 3 : f === a ? 1 : 0;
-}
-
-matches.forEach(([h, g, a, b]) => {
-  const played = a !== null && b !== null;
-  if (played) { add(h, a, b); add(g, b, a); }
-  const score = played ? `<b dir="ltr">${b} - ${a}</b>` : "×";
-  document.getElementById("m").innerHTML += `<tr><td>${h}</td><td>${score}</td><td>${g}</td></tr>`;
-});
-
-const rows = Object.values(s).sort((x, y) => y.pts - x.pts || y.gd - x.gd || y.gf - x.gf);
-document.getElementById("t").innerHTML =
-  "<tr><th>#</th><th>اللاعب</th><th>لعب</th><th>فارق</th><th>نقاط</th></tr>" +
-  rows.map((r, i) => `<tr><td>${i+1}</td><td>${r.n}</td><td>${r.p}</td><td dir="ltr">${r.gd}</td><td><b>${r.pts}</b></td></tr>`).join("");
-</script>
-</body>
-</html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>بطولة DLS</title>
-<style>
-body{margin:0;font-family:sans-serif;background:#0b1230;color:#fff;text-align:center;padding:12px}
-.card{background:#17214d;border-radius:12px;padding:12px;margin:16px auto;max-width:500px}
-table{width:100%;border-collapse:collapse}
-td,th{padding:8px 3px;border-bottom:1px solid #334}
-</style>
-</head>
-<body>
-<h1>🏆 بطولة Dream League</h1>
-<div class="card"><h2>المشاركون</h2><p>Mouhamed • Sidi • Alien • Khatouri</p></div>
-<div class="card"><h2>المباريات</h2><table id="m"></table></div>
-<div class="card"><h2>الترتيب</h2><table id="t"></table></div>
-<script>
-// اكتب النتيجة مكان null
-const matches = [
-  ["Mouhamed","Sidi",     null,null],
-  ["Alien","Khatouri",    null,null],
-  ["Mouhamed","Alien",    null,null],
-  ["Sidi","Khatouri",     null,null],
-  ["Mouhamed","Khatouri", null,null],
-  ["Sidi","Alien",        null,null]
-];
-
-const s = {};
-["Mouhamed","Sidi","Alien","Khatouri"].forEach(n => s[n] = {n, p:0, gd:0, gf:0, pts:0});
-
-function add(name, f, a) {
-  const x = s[name];
-  x.p++;
-  x.gf += f;
-  x.gd += f - a;
-  x.pts += f > a ? 3 : f === a ? 1 : 0;
-}
-
-matches.forEach(([h, g, a, b]) => {
-  const played = a !== null && b !== null;
-  if (played) { add(h, a, b); add(g, b, a); }
-  const score = played ? `<b dir="ltr">${b} - ${a}</b>` : "×";
-  document.getElementById("m").innerHTML += `<tr><td>${h}</td><td>${score}</td><td>${g}</td></tr>`;
-});
-
-const rows = Object.values(s).sort((x, y) => y.pts - x.pts || y.gd - x.gd || y.gf - x.gf);
-document.getElementById("t").innerHTML =
-  "<tr><th>#</th><th>اللاعب</th><th>لعب</th><th>فارق</th><th>نقاط</th></tr>" +
-  rows.map((r, i) => `<tr><td>${i+1}</td><td>${r.n}</td><td>${r.p}</td><td dir="ltr">${r.gd}</td><td><b>${r.pts}</b></td></tr>`).join("");
 </script>
 </body>
 </html>
