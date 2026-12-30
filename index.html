@@ -1,5 +1,98 @@
 <!DOCTYPE html>
+<html lang="ar" dir="rtl"<!DOCTYPE html>
 <html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بطولة Dream League</title>
+<style>
+body{margin:0 auto;max-width:560px;padding:16px;font-family:system-ui,sans-serif;background:#041a35;color:#fff}
+header{background:#06213f;border-radius:16px;padding:24px 8px;text-align:center;color:#a9c4ff}
+h1{margin:0;font-size:28px}h2{color:#b9ccff;margin:32px 0 16px}
+select{width:100%;margin-top:16px;padding:16px;font:inherit;color:#fff;background:#0a2750;border:2px solid #3b6fd8;border-radius:16px}
+table{width:100%;border-collapse:collapse;text-align:center}
+th{background:linear-gradient(200deg,#3274e8,#14377a);padding:14px 4px;font-size:14px}
+th:first-child{border-radius:0 16px 16px 0}th:last-child{border-radius:16px 0 0 16px}
+td{padding:10px 4px;border-bottom:1px solid #17365f;font-size:14px}
+img{width:36px;height:36px;border-radius:50%;object-fit:cover}
+small{display:block;color:#8fa8d6}
+.match{display:flex;align-items:center;justify-content:space-around;background:#0a2750;border-radius:16px;padding:12px;margin-top:12px;text-align:center}
+.match div{width:38%}
+</style>
+</head>
+<body>
+<header><h1>🏆 بطولة<br>Dream League</h1></header>
+<select id="round"><option value="0">جولة 1</option><option value="1">جولة 2</option><option value="2">جولة 3</option></select>
+<select id="player"><option value="">كل المشاركين</option></select>
+<div id="matches"></div>
+<h2>ترتيب النقاط للفرق</h2>
+<table id="table"></table>
+<script>
+const teams = {Mouhamed:"Manchester City", Sidi:"Real Madrid", Alien:"Nuadhibou", Khatouri:"Liverpool"};
+
+// النتائج تأتي من Google Sheets : العمود B للاسم الأول والعمود C للثاني
+const SHEET = "1OUSohr8mfF_V22YHDDnpAhKUQ2M5pUkK0nTTySHyVSE";
+const rounds = [
+  [["Mouhamed","Sidi",null,null], ["Alien","Khatouri",null,null]],
+  [["Mouhamed","Alien",null,null], ["Sidi","Khatouri",null,null]],
+  [["Mouhamed","Khatouri",null,null], ["Sidi","Alien",null,null]]
+];
+
+const $ = id => document.getElementById(id);
+const logo = n => '<img src="' + n + '.png" alt="">';
+const side = n => "<div>" + logo(n) + "<br>" + teams[n] + "<small>" + n + "</small></div>";
+
+for (const n in teams) $("player").add(new Option(n, n));
+
+function draw() {
+  const me = $("player").value;
+  const list = me ? rounds.flat().filter(m => m[0] === me || m[1] === me) : rounds[$("round").value];
+  $("round").hidden = !!me;
+  $("matches").innerHTML = list.map(([h, g, a, b]) =>
+    '<div class="match">' + side(h) + '<b dir="ltr">' + (a === null ? "VS" : b + " - " + a) + "</b>" + side(g) + "</div>").join("");
+}
+
+function table() {
+const s = {};
+for (const n in teams) s[n] = {n, pts:0, gf:0, ga:0};
+for (const [h, g, a, b] of rounds.flat()) {
+  if (a === null || b === null) continue;
+  for (const [n, f, c] of [[h, a, b], [g, b, a]]) {
+    s[n].gf += f;
+    s[n].ga += c;
+    s[n].pts += f > c ? 3 : f === c ? 1 : 0;
+  }
+}
+$("table").innerHTML = "<tr><th>الترتيب</th><th>الشعار</th><th>الفريق</th><th>النقاط</th><th>الأهداف</th></tr>" +
+  Object.values(s)
+    .sort((x, y) => y.pts - x.pts || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf)
+    .map((r, i) => "<tr><td>" + (i + 1) + "</td><td>" + logo(r.n) + "</td><td>" + teams[r.n] + "<small>" + r.n + "</small></td><td><b>" + r.pts + "</b></td><td>" + r.gf + "</td></tr>")
+    .join("");
+}
+
+function load(data) {
+  const rows = data.table.rows;
+  const num = c => c && c.v !== null && c.v !== "" && !isNaN(c.v) ? Number(c.v) : null;
+  rounds.flat().forEach((m, i) => {
+    const c = rows[i] ? rows[i].c : [];
+    m[2] = num(c[1]);
+    m[3] = num(c[2]);
+    if (m[2] === null || m[3] === null) m[2] = m[3] = null;
+  });
+  draw();
+  table();
+}
+
+$("player").value = teams[location.hash.slice(1)] ? location.hash.slice(1) : "";
+$("round").onchange = $("player").onchange = draw;
+draw();
+table();
+const tag = document.createElement("script");
+tag.src = "https://docs.google.com/spreadsheets/d/" + SHEET + "/gviz/tq?tqx=responseHandler:load&headers=0&range=A1:C6&t=" + Date.now();
+document.body.appendChild(tag);
+</script>
+</body>
+</html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
