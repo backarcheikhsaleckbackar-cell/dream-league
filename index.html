@@ -5,75 +5,94 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>بطولة Dream League</title>
 <style>
-body{margin:0 auto;max-width:560px;padding:16px;font-family:system-ui,sans-serif;background:#041a35;color:#fff}
-header{background:#06213f;border-radius:16px;padding:24px 8px;text-align:center;color:#a9c4ff}
-h1{margin:0;font-size:28px}h2{color:#b9ccff;margin:32px 0 16px}
-select{width:100%;margin-top:16px;padding:16px;font:inherit;color:#fff;background:#0a2750;border:2px solid #3b6fd8;border-radius:16px}
-table{width:100%;border-collapse:collapse;text-align:center}
-th{background:linear-gradient(200deg,#3274e8,#14377a);padding:14px 4px;font-size:14px}
-th:first-child{border-radius:0 16px 16px 0}th:last-child{border-radius:16px 0 0 16px}
-td{padding:10px 4px;border-bottom:1px solid #17365f;font-size:14px}
-img{width:36px;height:36px;border-radius:50%;object-fit:cover}
-small{display:block;color:#8fa8d6}
-.match{display:flex;align-items:center;justify-content:space-around;background:#0a2750;border-radius:16px;padding:12px;margin-top:12px;text-align:center}
+body{margin:0 auto;max-width:560px;padding:16px;font-family:system-ui,sans-serif;background:#041a35;color:#fff;text-align:center}
+button,select{font:inherit;color:#fff;background:#0a2750;border:2px solid #3b6fd8;border-radius:14px;padding:12px}
+select{width:100%;margin-top:8px}
+header{display:flex;justify-content:space-between;align-items:center;color:#4f8bff;font-weight:bold}
+nav{position:fixed;top:0;bottom:0;right:0;width:270px;background:#020b18;padding:20px;display:none;overflow:auto}
+nav.open{display:block}
+nav button{display:block;width:100%;margin-top:12px;text-align:right;border:0}
+.card{background:#0a2750;border-radius:16px;padding:14px;margin-top:12px}
+.match{display:flex;align-items:center;justify-content:space-around}
 .match div{width:38%}
+img{width:40px;height:40px;border-radius:50%;object-fit:cover}
+small{display:block;color:#8fa8d6}
+table{width:100%;border-collapse:collapse}
+th{background:#2259bd;padding:12px 2px;font-size:14px}
+td{padding:10px 2px;border-bottom:1px solid #17365f;font-size:14px}
 </style>
 </head>
 <body>
-<header><h1>🏆 بطولة<br>Dream League</h1></header>
+<header><button id="menu">☰</button><span>🏆 DREAM LEAGUE</span></header>
+<nav id="nav">
+<button id="close">✕</button>
+<button data-page="home">🏆 الرئيسية</button>
+<button data-page="teams">👥 الفرق المشاركة</button>
+<button data-page="games">⚔️ جدول المباريات</button>
+<button data-page="rank">📊 جدول الترتيب</button>
+<button data-page="admin">🛡️ لوحة التحكم</button>
+</nav>
+
+<section id="home"><h1>بطولة Dream League</h1><div class="card" id="info"></div></section>
+<section id="teams"><h2>الفرق المشاركة</h2><div id="list"></div></section>
+<section id="games"><h2>جدول المباريات</h2>
 <select id="round"><option value="0">جولة 1</option><option value="1">جولة 2</option><option value="2">جولة 3</option></select>
 <select id="player"><option value="">كل المشاركين</option></select>
-<div id="matches"></div>
-<h2>ترتيب النقاط للفرق</h2>
-<table id="table"></table>
+<div id="matches"></div></section>
+<section id="rank"><h2>جدول الترتيب</h2><table id="table"></table></section>
+<section id="admin"><h2>لوحة التحكم</h2><div class="card">إدخال النتائج خاص بمنظم البطولة<br><br><button id="edit">فتح جدول النتائج</button></div></section>
+
 <script>
 const teams = {Mouhamed:"Manchester City", Sidi:"Real Madrid", Alien:"Nuadhibou", Khatouri:"Liverpool"};
-
-// النتائج تأتي من Google Sheets : العمود B للاسم الأول والعمود C للثاني
 const SHEET = "1OUSohr8mfF_V22YHDDnpAhKUQ2M5pUkK0nTTySHyVSE";
+const URL2 = "https://docs.google.com/spreadsheets/d/" + SHEET;
 const rounds = [
   [["Mouhamed","Sidi",null,null], ["Alien","Khatouri",null,null]],
   [["Mouhamed","Alien",null,null], ["Sidi","Khatouri",null,null]],
   [["Mouhamed","Khatouri",null,null], ["Sidi","Alien",null,null]]
 ];
-
 const $ = id => document.getElementById(id);
 const logo = n => '<img src="' + n + '.png" alt="">';
 const side = n => "<div>" + logo(n) + "<br>" + teams[n] + "<small>" + n + "</small></div>";
 
-for (const n in teams) $("player").add(new Option(n, n));
+function show(page) {
+  ["home","teams","games","rank","admin"].forEach(p => $(p).hidden = p !== page);
+  $("nav").className = "";
+}
 
 function draw() {
   const me = $("player").value;
   const list = me ? rounds.flat().filter(m => m[0] === me || m[1] === me) : rounds[$("round").value];
   $("round").hidden = !!me;
   $("matches").innerHTML = list.map(([h, g, a, b]) =>
-    '<div class="match">' + side(h) + '<b dir="ltr">' + (a === null ? "VS" : b + " - " + a) + "</b>" + side(g) + "</div>").join("");
+    '<div class="card match">' + side(h) + '<b dir="ltr">' + (a === null ? "VS" : b + " - " + a) + "</b>" + side(g) + "</div>").join("");
 }
 
 function table() {
-const s = {};
-for (const n in teams) s[n] = {n, pts:0, gf:0, ga:0};
-for (const [h, g, a, b] of rounds.flat()) {
-  if (a === null || b === null) continue;
-  for (const [n, f, c] of [[h, a, b], [g, b, a]]) {
-    s[n].gf += f;
-    s[n].ga += c;
-    s[n].pts += f > c ? 3 : f === c ? 1 : 0;
+  const s = {};
+  for (const n in teams) s[n] = {n, p:0, pts:0, gf:0, ga:0};
+  let played = 0;
+  for (const [h, g, a, b] of rounds.flat()) {
+    if (a === null) continue;
+    played++;
+    for (const [n, f, c] of [[h, a, b], [g, b, a]]) {
+      s[n].p++;
+      s[n].gf += f;
+      s[n].ga += c;
+      s[n].pts += f > c ? 3 : f === c ? 1 : 0;
+    }
   }
-}
-$("table").innerHTML = "<tr><th>الترتيب</th><th>الشعار</th><th>الفريق</th><th>النقاط</th><th>الأهداف</th></tr>" +
-  Object.values(s)
-    .sort((x, y) => y.pts - x.pts || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf)
-    .map((r, i) => "<tr><td>" + (i + 1) + "</td><td>" + logo(r.n) + "</td><td>" + teams[r.n] + "<small>" + r.n + "</small></td><td><b>" + r.pts + "</b></td><td>" + r.gf + "</td></tr>")
-    .join("");
+  const rows = Object.values(s).sort((x, y) => y.pts - x.pts || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf);
+  $("table").innerHTML = "<tr><th>#</th><th>الشعار</th><th>الفريق</th><th>لعب</th><th>النقاط</th><th>الأهداف</th></tr>" +
+    rows.map((r, i) => "<tr><td>" + (i + 1) + "</td><td>" + logo(r.n) + "</td><td>" + teams[r.n] + "<small>" + r.n + "</small></td><td>" + r.p + "</td><td><b>" + r.pts + "</b></td><td>" + r.gf + "</td></tr>").join("");
+  $("info").innerHTML = "4 فرق • المباريات الملعوبة: " + played + " من 6" +
+    (played ? "<h2>المتصدر</h2>" + side(rows[0].n) : "<p>البطولة لم تبدأ بعد</p>");
 }
 
 function load(data) {
-  const rows = data.table.rows;
   const num = c => c && c.v !== null && c.v !== "" && !isNaN(c.v) ? Number(c.v) : null;
   rounds.flat().forEach((m, i) => {
-    const c = rows[i] ? rows[i].c : [];
+    const c = data.table.rows[i] ? data.table.rows[i].c : [];
     m[2] = num(c[1]);
     m[3] = num(c[2]);
     if (m[2] === null || m[3] === null) m[2] = m[3] = null;
@@ -82,12 +101,28 @@ function load(data) {
   table();
 }
 
-$("player").value = teams[location.hash.slice(1)] ? location.hash.slice(1) : "";
+for (const n in teams) $("player").add(new Option(n, n));
+$("list").innerHTML = Object.keys(teams).map(n => '<div class="card" data-name="' + n + '">' + side(n) + "</div>").join("");
+$("list").onclick = e => {
+  const card = e.target.closest("[data-name]");
+  if (!card) return;
+  $("player").value = card.dataset.name;
+  draw();
+  show("games");
+};
+$("menu").onclick = () => $("nav").className = "open";
+$("close").onclick = () => $("nav").className = "";
+document.querySelectorAll("[data-page]").forEach(btn => btn.onclick = () => show(btn.dataset.page));
+$("edit").onclick = () => location.href = URL2 + "/edit";
 $("round").onchange = $("player").onchange = draw;
+
+const me = location.hash.slice(1);
+if (teams[me]) $("player").value = me;
+show(teams[me] ? "games" : "home");
 draw();
 table();
 const tag = document.createElement("script");
-tag.src = "https://docs.google.com/spreadsheets/d/" + SHEET + "/gviz/tq?tqx=responseHandler:load&headers=0&range=A1:C6&t=" + Date.now();
+tag.src = URL2 + "/gviz/tq?tqx=responseHandler:load&headers=0&range=A1:C6&t=" + Date.now();
 document.body.appendChild(tag);
 </script>
 </body>
