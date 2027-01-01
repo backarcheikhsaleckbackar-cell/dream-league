@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بطاقة النتيجة</title>
+<style>
+body{margin:0 auto;max-width:520px;padding:12px;background:#041a35;color:#fff;font-family:sans-serif;text-align:center}
+select{width:100%;padding:14px;font-size:16px;border-radius:12px}
+img{width:100%;margin-top:12px;border-radius:12px}
+</style>
+</head>
+<body>
+<h2>بطاقة نتيجة المباراة</h2>
+<select id="pick"></select>
+<p>اضغط مطولاً على الصورة لحفظها</p>
+<img id="out" alt="">
+<script>
+const teams = {Mouhamed:"Manchester City", Sidi:"Real Madrid", Alien:"Nuadhibou", Khatouri:"Liverpool"};
+const games = [["Mouhamed","Sidi"],["Alien","Khatouri"],["Mouhamed","Alien"],["Sidi","Khatouri"],["Mouhamed","Khatouri"],["Sidi","Alien"]];
+const pick = document.getElementById("pick");
+const out = document.getElementById("out");
+const logos = {};
+let scores = [];
+
+function box(x, color, points) {
+  x.fillStyle = color;
+  x.beginPath();
+  points.forEach(p => x.lineTo(p[0], p[1]));
+  x.fill();
+}
+
+function write(x, text, px, py, size, color, style) {
+  x.fillStyle = color;
+  x.font = (style || "bold") + " " + size + "px Impact, sans-serif";
+  x.textAlign = "center";
+  x.fillText(text, px, py, size > 100 ? 960 : 300);
+}
+
+function poster() {
+  const i = Number(pick.value);
+  const [h, g] = games[i];
+  const score = scores[i] || ["-", "-"];
+  const c = document.createElement("canvas");
+  c.width = 1080;
+  c.height = 1350;
+  const x = c.getContext("2d");
+  x.fillStyle = "#0f0f12";
+  x.fillRect(0, 0, 1080, 1350);
+  box(x, "#4f6ef7", [[0,0],[130,0],[0,330]]);
+  box(x, "#4f6ef7", [[860,110],[960,110],[1080,250],[1080,350]]);
+  box(x, "#4f6ef7", [[0,1130],[90,1130],[260,1350],[160,1350]]);
+  write(x, "MATCH", 540, 340, 290, "#fff");
+  write(x, "RESULT", 540, 500, 180, "#4f6ef7", "italic bold");
+  x.fillStyle = "#fff";
+  x.fillRect(190, 535, 700, 14);
+  x.fillRect(320, 660, 180, 260);
+  x.fillRect(580, 660, 180, 260);
+  write(x, score[0], 410, 855, 190, "#4f6ef7");
+  write(x, score[1], 670, 855, 190, "#4f6ef7");
+  write(x, "VS", 540, 815, 60, "#fff", "italic bold");
+  [[h, 160], [g, 920]].forEach(([n, px]) => {
+    if (logos[n] && logos[n].naturalWidth) {
+      x.save();
+      x.beginPath();
+      x.arc(px, 790, 120, 0, 7);
+      x.clip();
+      x.drawImage(logos[n], px - 120, 670, 240, 240);
+      x.restore();
+    }
+    write(x, teams[n], px, 980, 44, "#fff");
+    write(x, n.toUpperCase(), px, 1040, 40, "#8fa8ff");
+  });
+  write(x, "DREAM LEAGUE CHAMPIONSHIP", 540, 1250, 101, "#fff");
+  out.src = c.toDataURL("image/png");
+}
+
+function list() {
+  pick.innerHTML = "";
+  games.forEach(([h, g], i) => {
+    const s = scores[i];
+    pick.add(new Option(h + " - " + g + (s ? " (" + s[0] + " - " + s[1] + ")" : " (لم تلعب)"), i));
+  });
+  let last = 0;
+  scores.forEach((s, i) => { if (s) last = i; });
+  pick.value = last;
+  poster();
+}
+
+function load(data) {
+  const ok = c => c && c.v !== null && c.v !== "";
+  scores = games.map((m, i) => {
+    const c = data.table.rows[i] ? data.table.rows[i].c : [];
+    return ok(c[1]) && ok(c[2]) ? [String(c[1].v), String(c[2].v)] : null;
+  });
+  list();
+}
+
+for (const n in teams) {
+  logos[n] = new Image();
+  logos[n].onload = () => poster();
+  logos[n].src = n + ".png";
+}
+pick.onchange = poster;
+list();
+const tag = document.createElement("script");
+tag.src = "https://docs.google.com/spreadsheets/d/1OUSohr8mfF_V22YHDDnpAhKUQ2M5pUkK0nTTySHyVSE/gviz/tq?tqx=responseHandler:load&headers=0&range=A1:C6&t=" + Date.now();
+document.body.appendChild(tag);
+</script>
+</body>
+</html>
